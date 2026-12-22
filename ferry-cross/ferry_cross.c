@@ -6,11 +6,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/time.h>
+#include <time.h>
 #include <unistd.h>
 
 #define FERRY_CAPACITY 5
 #define TRAVEL_TIME 3
+#ifndef PROGRAM_DURATION
 #define PROGRAM_DURATION 60
+#endif
 
 sem_t sem_board;
 sem_t sem_full;
@@ -121,6 +124,11 @@ void *ferry_thread(void *arg) {
       }
       perror("Error waiting for sem_full");
       exit(1);
+    }
+
+    // Süre, feribot dolmadan bittiyse beklemeden çık
+    if (!program_running) {
+      break;
     }
 
     generating_cars = false;
@@ -242,6 +250,12 @@ int main(void) {
   sleep(PROGRAM_DURATION);
 
   program_running = false;
+
+  // Feribot dolmayı ya da boşalmayı bekliyorsa uyandır, yoksa join hiç dönmez
+  if (sem_post(&sem_full) == -1 || sem_post(&sem_empty) == -1) {
+    perror("Error waking up ferry thread");
+    exit(1);
+  }
 
   if (pthread_join(ferry, NULL) != 0) {
     perror("Error joining ferry thread");

@@ -1,3 +1,4 @@
+#define _GNU_SOURCE // strcasestr için
 #include <fcntl.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -48,7 +49,7 @@ void extractor_process(char *mappedText, size_t start, size_t end,
   if (line_pos > 0)
   {
     line[line_pos] = '\0';
-    if (strstr(line, keyword) != NULL)
+    if (strcasestr(line, keyword) != NULL)
     {
       line[line_pos] = '\n';
       line[line_pos + 1] = '\0';
@@ -83,7 +84,7 @@ void create_sorter(int pipe_read_fd, int pipe_write_fd, const char *output_file,
     }
     close(pipe_read_fd);
 
-    int outfd = open(output_file, O_WRONLY | O_CREAT | O_TRUNC);
+    int outfd = open(output_file, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (outfd == -1)
     {
       perror("Error opening output file");

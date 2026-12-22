@@ -30,7 +30,13 @@ jobs:
         if: always()
         working-directory: ferry-cross
         run: |
-          make
-          timeout 90 ./ferry_cross > /tmp/ferry.txt; code=$?
-          head -20 /tmp/ferry.txt; echo ...; tail -5 /tmp/ferry.txt
-          exit $code
+          make CFLAGS="-Wall -Wextra -pthread -std=c99 -DPROGRAM_DURATION=12"
+          timeout 30 ./ferry_cross
+          # Süre feribot dolmadan bitince de kapanmalı
+          make clean && make CFLAGS="-Wall -Wextra -pthread -std=c99 -DPROGRAM_DURATION=1"
+          timeout 15 ./ferry_cross
+      - name: GECICI eski surum takiliyor mu
+        if: always()
+        run: |
+          curl -sf https://raw.githubusercontent.com/RdvnUmt/ferry_cross/main/ferry_cross.c | sed 's/PROGRAM_DURATION 60/PROGRAM_DURATION 1/' > /tmp/old.c
+          gcc -pthread -o /tmp/old /tmp/old.c -w && (timeout 15 /tmp/old; echo "eski surum cikis kodu: $?")
