@@ -1,0 +1,36 @@
+name: build
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  build-and-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Database service
+        if: always()
+        working-directory: database-service
+        run: |
+          make
+          ./database_service input.txt output.txt 4 Computer-Science
+          grep -ic computer-science input.txt
+          wc -l < output.txt
+          test "$(wc -l < output.txt)" = "$(grep -ic computer-science input.txt)"
+          sort -k5 -n -c output.txt
+          head -3 output.txt
+      - name: Process scheduler
+        if: always()
+        working-directory: process-scheduler
+        run: |
+          make
+          timeout 60 ./process_scheduler processes.txt | tee /tmp/sched.txt
+          test "$(grep -c TERMINATED /tmp/sched.txt)" = 3
+      - name: Ferry crossing
+        if: always()
+        working-directory: ferry-cross
+        run: |
+          make
+          timeout 90 ./ferry_cross > /tmp/ferry.txt; code=$?
+          head -20 /tmp/ferry.txt; echo ...; tail -5 /tmp/ferry.txt
+          exit $code

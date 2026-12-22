@@ -1,0 +1,5 @@
+*.o
+ferry-cross/ferry_cross
+process-scheduler/process_scheduler
+database-service/database_service
+database-service/output.txt
