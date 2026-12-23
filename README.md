@@ -1,16 +1,16 @@
-# İşletim Sistemleri Projeleri
+# Operating Systems Projects
 
 [![build](https://github.com/RdvnUmt/os-projects/actions/workflows/build.yml/badge.svg)](https://github.com/RdvnUmt/os-projects/actions/workflows/build.yml)
 
-İşletim sistemleri dersi için C ile yazdığım üç Linux programı (2025).
+Three Linux programs I wrote in C for an operating systems course (2025).
 
-| Proje | Ne yapıyor? | Kullanılan konular |
+| Project | What does it do? | Topics |
 |---|---|---|
-| [database-service](database-service) | Metin dosyasında paralel arama yapar, sonucu nota göre sıralar | `fork`, `pipe`, `mmap`, `dup2`, `execvp` |
-| [process-scheduler](process-scheduler) | Öncelikli CPU zamanlayıcısını simüle eder | iş parçacıkları, mutex, G/Ç kuyruğu, yaşlandırma |
-| [ferry-cross](ferry-cross) | Beş arabalık bir feribotu ve arabaları eşzamanlı çalıştırır | iş parçacıkları, semafor, mutex |
+| [database-service](database-service) | Searches a text file in parallel and sorts the matches by grade | `fork`, `pipe`, `mmap`, `dup2`, `execvp` |
+| [process-scheduler](process-scheduler) | Simulates a priority-based CPU scheduler | threads, mutex, I/O queue, aging |
+| [ferry-cross](ferry-cross) | Runs a five-car ferry and its cars concurrently | threads, semaphores, mutex |
 
-Her klasörde `make` ile derlenir. Linux ve gcc gerekir.
+Run `make` in each folder to build. You need Linux and gcc. Code comments are in Turkish.
 
 ## database-service
 
@@ -18,15 +18,15 @@ Her klasörde `make` ile derlenir. Linux ve gcc gerekir.
 ./database_service input.txt output.txt 4 Computer-Science
 ```
 
-Bağımsız değişkenler: girdi dosyası, çıktı dosyası, arama yapacak süreç sayısı, aranan kelime.
+Arguments: input file, output file, number of search processes, keyword.
 
 ```
-girdi (mmap) ─┬─ arayıcı 1 ─┐
-              ├─ arayıcı 2 ─┼─ boru ── sort -k5 -n ── output.txt ── wc -l
-              └─ arayıcı N ─┘
+input (mmap) ─┬─ worker 1 ─┐
+              ├─ worker 2 ─┼─ pipe ── sort -k5 -n ── output.txt ── wc -l
+              └─ worker N ─┘
 ```
 
-Dosya belleğe eşlenir ve satırlar süreçlere eşit bölünür. Her süreç kendi satırlarında büyük/küçük harfe bakmadan arar ve eşleşenleri ortak boruya yazar. `sort` sonucu beşinci sütuna (nota) göre dizer, `wc` satır sayısını ekrana yazar. `input.txt` içindeki isimler örnek veridir.
+The file is mapped into memory and its lines are split evenly between the processes. Each one searches its own lines, ignoring case, and writes the matches to a shared pipe. `sort` orders the result by the fifth column (the grade), and `wc` prints the number of lines. The names in `input.txt` are sample data.
 
 ## process-scheduler
 
@@ -34,11 +34,11 @@ Dosya belleğe eşlenir ve satırlar süreçlere eşit bölünür. Her süreç k
 ./process_scheduler processes.txt
 ```
 
-Girdinin her satırı bir süreçtir: `PID, geliş zamanı, toplam CPU süresi, CPU dilimi, G/Ç süresi, öncelik`. Küçük sayı yüksek öncelik demektir.
+Each input line is a process: `PID, arrival time, total CPU time, CPU burst, I/O time, priority`. A lower number means a higher priority.
 
-- En yüksek öncelikli süreç seçilir. Eşitlikte kalan süresi kısa olan öne geçer.
-- CPU dilimi biten süreç G/Ç için bekler. Bekleyenleri ayrı bir iş parçacığı takip eder.
-- Hazır kuyruğunda her 100 ms bekleyen sürecin önceliği bir artar (yaşlandırma). Böylece düşük öncelikli süreçler aç kalmaz.
+- The process with the highest priority runs first. If there is a tie, the one with less time remaining goes first.
+- When a process finishes its CPU burst, it waits for I/O. A separate thread tracks the waiting processes.
+- For every 100 ms a process waits in the ready queue, its priority goes up by one (aging). This keeps low-priority processes from starving.
 
 ```
 [Clock: 0] PID 1 arrived
@@ -55,7 +55,7 @@ Girdinin her satırı bir süreçtir: `PID, geliş zamanı, toplam CPU süresi, 
 ./ferry_cross
 ```
 
-Arabalar 0–1 saniyelik rastgele aralıklarla gelir, her biri ayrı bir iş parçacığıdır. Feribot beş araba binince kalkar, üç saniye sonra karşıya varır ve herkes inmeden yeni araba almaz. Binme, dolma, inme ve boşalma dört semaforla sıralanır. Program 60 saniye çalışır.
+Cars arrive at random intervals of 0 to 1 second, and each one is a separate thread. The ferry leaves once five cars are on board, reaches the other side three seconds later, and takes no new cars until everyone has left. Four semaphores keep boarding, filling, leaving and emptying in order. The program runs for about 60 seconds.
 
 ```
 [Clock : 2.2798] Car 5 entered the ferry
